@@ -1,209 +1,253 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="CAN Scope：ESP32-S3 CAN / UART 分析仪，支持 Android、Windows 和 Linux" width="100%">
+  <strong>English</strong> |
+  <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/hero.svg" alt="CAN Scope: an ESP32-S3 CAN and UART analyzer with an on-board screen and Android, Windows, and Linux clients" width="100%">
 </p>
 
 <h1 align="center">Wireless CAN Analyzer</h1>
 
 <p align="center">
-  <strong>CAN Scope · 在手机和电脑上，看懂你的 CAN 与 UART 数据。</strong><br>
-  ESP32-S3 固件 · Android App · Windows / Linux 桌面端 · 本机屏幕
+  <strong>CAN Scope · Watch CAN and UART traffic on the device screen, a phone, or a computer.</strong><br>
+  ESP32-S3 firmware · Android app · Windows / Linux desktop · on-board screen
 </p>
 
 <p align="center">
   <a href="#hardware"><img src="https://img.shields.io/badge/Hardware-ESP32--S3-65e6cb?style=flat-square&amp;labelColor=17212f" alt="ESP32-S3"></a>
-  <a href="#quickstart"><img src="https://img.shields.io/badge/Connect-BLE_%7C_Wi--Fi_%7C_USB-88baff?style=flat-square&amp;labelColor=17212f" alt="BLE、Wi-Fi 与 USB"></a>
-  <a href="docs/DUAL_CAN.md"><img src="https://img.shields.io/badge/Bridge-ESP--NOW-f4cf72?style=flat-square&amp;labelColor=17212f" alt="ESP-NOW 双机转发"></a>
+  <a href="#connections"><img src="https://img.shields.io/badge/Connect-BLE_%7C_Wi--Fi_%7C_USB-88baff?style=flat-square&amp;labelColor=17212f" alt="BLE, Wi-Fi, and USB"></a>
+  <a href="docs/DUAL_CAN.md"><img src="https://img.shields.io/badge/Bridge-ESP--NOW-f4cf72?style=flat-square&amp;labelColor=17212f" alt="ESP-NOW bridge"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-ccd6e0?style=flat-square&amp;labelColor=17212f" alt="GPL-3.0-only"></a>
 </p>
 
 <p align="center">
-  <a href="#preview">界面预览</a> ·
-  <a href="#features">功能特性</a> ·
-  <a href="#download"><strong>下载与运行</strong></a> ·
-  <a href="#quickstart">快速上手</a> ·
-  <a href="#hardware">硬件接线</a> ·
-  <a href="#build">源码构建</a> ·
-  <a href="#docs">文档导航</a>
+  <a href="#what-it-is">What it is</a> ·
+  <a href="#preview">Preview</a> ·
+  <a href="#connections">Connections</a> ·
+  <a href="#download">Download</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#build">Build</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="README.zh-CN.md"><strong>简体中文</strong></a>
 </p>
 
-**CAN Scope** 是面向机器人与嵌入式调试的 CAN / UART 工具，提供 ESP32-S3 固件、Android App 和 Windows / Linux 桌面端完整源码。通过蓝牙、局域网或 USB 查看原始报文、电机与 IMU 状态、实时曲线，也能把外部单片机的 UART 字节流带到手机和电脑上。
+**CAN Scope** is a CAN / UART debug tool for robots and embedded boards. This repository is the ESP32-S3 project: firmware, an Android app, and a Windows / Linux desktop, with a local ST7789 screen and three keys. A later ESP32-C5 board with no display is a separate tree, [Wireless-CAN-Analyzer-v2](https://github.com/QianmoNai/Wireless-CAN-Analyzer-v2).
 
-设备带有独立屏幕和按键，可查看状态、切换通信方式及保存设置。两台设备还能通过 ESP-NOW 组成无线桥，在不连接 App 的情况下转发两端的 CAN 或 UART 数据。
+The clients show raw frames, decoded motor and IMU feedback, and live curves. They can also carry an external microcontroller’s UART byte stream. The on-board screen shows status and settings. Two analyzers can form an ESP-NOW bridge and forward CAN or UART with no phone or PC attached.
 
-<sub>ESP32-S3 CAN &amp; UART analyzer with Android, Windows and Linux clients. Live telemetry, motor and IMU decoding, BLE / Wi-Fi / USB connectivity, and standalone ESP-NOW bridging.</sub>
+[中文总览](README.zh-CN.md) · topic guides are indexed in both languages in [docs/README.md](docs/README.md). Most guides under `docs/` are Chinese. [Protocol](docs/PROTOCOL.md) and [BLE stress](docs/BLE-STRESS.md) are already in English.
+
+<a id="what-it-is"></a>
+
+## What it is
+
+One analyzer uses one link at a time (Bluetooth LE, Wi-Fi, native USB, or ESP-NOW device A / B) and one data type, CAN or UART. A CAN bridge joins two separate buses. It does not extend bit-level arbitration or ACK timing.
+
+| Piece | Where | Current source version | Role |
+| --- | --- | --- | --- |
+| Firmware | [`firmware/`](firmware/) | **1.24.9** on ESP32-S3 | Analyzer. Default IDF target is `esp32s3`. Classic ESP32 still builds |
+| Android | [`android/`](android/) | **1.21.16** (`versionCode` 56, package `dev.qianmo.canview`) | Phone client. Android 8.0+ (`minSdk` 26). BLE and Wi-Fi. No USB host path |
+| Desktop | [`desktop/`](desktop/README.md) | **1.2.24** | Windows 10/11 x64 and Linux client. Python 3.12 and Qt. Reuses the Android WebView pages and adds USB plus one-shot CAN send |
+| Bench fixture | [`fixtures/stm32-h723/`](fixtures/stm32-h723/README.md) | — | STM32H723 classic-CAN motor / IMU **simulator** for hardware tests. Not a product client |
+| Hardware notes | [`hardware/`](hardware/README.md) | — | Wiring for the ESP32-S3 Mini, SN65HVD230, and ST7789 panel |
+
+The same version numbers are in the published suite [suite-2026.11.08-r1](docs/releases/suite-2026.11.08-r1.md). A separate Wi-Fi transmit experiment lives in [`firmware/tests/wifi_txtest/`](firmware/tests/wifi_txtest/README.md). It is a bench image, not the product firmware, and it has no CAN path.
 
 <a id="preview"></a>
 
-## 界面预览
+## Interface preview
 
-### 桌面端：多通道监控与实时曲线
+Screenshots use simulated data. Desktop images are the Linux app. Android images are the app WebView pages rendered in a browser. The panel image is produced by the firmware drawing code.
 
-![CAN Scope Linux 桌面端：通道、设备状态与温度卡片，使用模拟数据](desktop/preview-overview.png)
+### Desktop: channels, status, and live curves
+
+![CAN Scope on Linux: channels, device status, and temperature cards, using simulated data](desktop/preview-overview.png)
 
 <details>
-<summary>查看电机曲线与 CAN 报文界面</summary>
+<summary>Motor curves and the CAN frame view</summary>
 
-![电机详情与实时曲线，使用模拟数据](desktop/preview-detail.png)
+![Motor detail and live curves, simulated data](desktop/preview-detail.png)
 
-![CAN 报文监视与单次发送，使用模拟数据](desktop/preview-live.png)
+![CAN frame monitor and a single send, simulated data](desktop/preview-live.png)
 
 </details>
 
-### Android：设备总览与独立详情
+### Android: device overview and detail
 
 <table>
   <tr>
-    <td align="center" width="50%"><strong>多通道设备总览</strong></td>
-    <td align="center" width="50%"><strong>参数与实时曲线</strong></td>
+    <td align="center" width="50%"><strong>Several channels</strong></td>
+    <td align="center" width="50%"><strong>Parameters and curves</strong></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/assets/app-overview.png" width="280" alt="Android App WebView 总览，使用模拟数据"></td>
-    <td align="center"><img src="docs/assets/app-detail.png" width="280" alt="Android App WebView 详情页曲线区域，使用模拟数据"></td>
+    <td align="center"><img src="docs/assets/app-overview.png" width="280" alt="Android device overview, simulated data"></td>
+    <td align="center"><img src="docs/assets/app-detail.png" width="280" alt="Android detail curves, simulated data"></td>
   </tr>
 </table>
 
 <details>
-<summary>查看设备屏幕与按键界面</summary>
+<summary>On-board screen and keys</summary>
 
 <p align="center">
-  <img src="docs/local-panel-preview.png" width="600" alt="固件绘制代码生成的 ST7789 中文总览与设置页，使用模拟数据">
+  <img src="docs/local-panel-preview.png" width="600" alt="ST7789 Chinese overview and settings pages drawn by the firmware, using simulated data">
 </p>
 
-中文总览与设置页支持四方向布局、亮度、声音、通信模式和 CAN / UART 选择，设置断电保存。本机屏幕显示状态和统计，原始报文在 App 或桌面端查看。
+The Chinese overview and settings pages support four orientations, brightness, sound, link mode, and CAN / UART. Settings are kept across power loss. The screen shows status and counters. Raw frames stay on the app or the desktop.
 
 </details>
 
-<sub>桌面图为 Linux 程序实际渲染；Android 图为 App WebView 页面在浏览器中的渲染；屏幕图由固件实际绘制代码生成。均使用模拟数据，不代表手机、屏幕或真实总线的实测结果。</sub>
-
 <a id="features"></a>
 
-## 功能特性
+## What the clients do
 
-| 能力 | 你可以做什么 |
+| Area | Behavior in the current tree |
 | --- | --- |
-| **多通道监控** | Android 管理多个设备；桌面端提供最多四个独立通道，每个通道保存自己的连接、设备和记录配置 |
-| **CAN 报文分析** | 查看 RX / TX、CAN ID 筛选、发送失败原因、设备端帧率及估算总线负载；桌面端支持经典 CAN 单次发送 |
-| **电机与 IMU 解码** | 查看大疆、达妙电机反馈与温度，解析达妙 IMU 的加速度、角速度、姿态角和四元数 |
-| **实时曲线** | 独立设备详情、全屏曲线与采样设置；达妙电机可按设备开启 1～1000 Hz 反馈查询，默认 100 Hz |
-| **UART 字节收发** | HEX / UTF-8 显示与发送、换行追加、暂停和清空；支持八档波特率，默认 115200 / 8N1 |
-| **配置与记录** | 通道及设备配置导入 / 导出、成功连接记录与重连；桌面端可导出当前保留的 CAN 记录为 CSV |
-| **本机操作** | ST7789 中文屏幕、三个按键、四方向布局、PWM 背光、四档声音和通信指示灯 |
-| **远程设置** | 通过现有连接查询或保存通信模式、CAN / UART 选择和串口波特率；原生 USB 支持无需按键切入 USB 模式 |
+| Several analyzers | Android’s home summarizes every channel. Desktop keeps up to four channel pages. Each channel stores its own connection, motors, and history. Import accepts 1–4 channels |
+| CAN | RX / TX, CAN ID filter, TX failure reasons, device-side frame rates, and an estimated bus load. Desktop can send one classic CAN frame (standard or extended, data or remote, DLC 0–8). Submit success is not CAN success; an unknown result is not retried |
+| Motors and IMU | DJI and Damiao feedback, including temperature where the protocol has it. Damiao DM-IMU-L1 acceleration, rate, attitude, and quaternion. GM3510 keeps some fields as raw values |
+| Curves | Per-device detail, fullscreen curves, and sample windows. Damiao feedback polling is off until enabled, 1–1000 Hz, default 100 Hz, and is not restored after disconnect |
+| UART | HEX or UTF-8, optional newline, pause, and clear. Eight baud rates, default 115200 8N1. The UART page can plot VOFA+ FireWater text and JustFloat locally. See [UART](docs/UART.md) |
+| Settings and logs | Import and export channel and motor configuration. Desktop can export the CAN records it still holds as CSV. RX and TX history are capped at 10000 records each |
+| On the board | ST7789 Chinese UI, three keys, four orientations, PWM backlight, four sound levels, and a link LED |
+| Remote settings | Over an existing connection, read or save **link mode**, **CAN vs UART**, and the **UART baud**. Native USB can enter USB mode without using the keys |
 
-### 选择适合你的连接方式
+Decoded families and ranges are listed in [motor catalog](docs/MOTOR_CATALOG.md), [motor protocols](docs/MOTOR_PROTOCOLS.md), and [DM-IMU-L1](docs/DM_IMU_L1.md). The catalog includes DJI C620/M3508, C610/M2006, GM6020, and GM3510, plus Damiao presets (DM4310 and others) and a custom Damiao range. The current UI monitors feedback and can start Damiao status polling. It does not provide a motor-motion screen. Board keys do not command motion. Desktop one-shot send can carry any classic payload, including a motor command.
 
-| 方式 | Android | Windows / Linux | 适合场景 |
+<a id="connections"></a>
+
+## Connection and data modes
+
+| Mode | Android | Desktop | How you select it |
 | --- | :---: | :---: | --- |
-| **Bluetooth LE** | ✓ | ✓ | 近距离无线调试，按通道连接设备 |
-| **Wi-Fi 局域网** | ✓ | ✓ | 设备与上位机处于同一局域网，通过认证蓝牙取得信任信息后使用 TLS 连接 |
-| **原生 USB** | — | ✓ | 电脑直连，无需配网；同一个接口承载 CAN 或 UART |
-| **ESP-NOW 双机** | 无需 App | 无需上位机 | 两台设备组成 A / B 无线桥，转发两端 CAN 或 UART 数据 |
+| **Bluetooth LE** | Yes | Yes | GATT. One host at a time. The first Wi-Fi provision asks for the six-digit code on the screen |
+| **Wi-Fi LAN** | Yes | Yes | Provision the 2.4 GHz STA from an authenticated BLE session, then select Wi-Fi on the device and in the client. Traffic uses TLS 1.2 on TCP 32323, with the certificate fingerprint pinned and a token. UDP 32323 is discovery only |
+| **Native USB** | — | Yes | USB Serial/JTAG on GPIO19 / 20. Desktop only. The same USB session carries CAN or UART data after HELLO. No pairing |
+| **ESP-NOW bridge** | No host | No host | Two boards, roles A and B. Forwards classic CAN or UART. Both ends must use the same data type |
 
-每台设备同时只使用一种数据通信模式，并在 CAN / UART 中选择一种数据类型。双机模式下，两端须选择相同数据类型；CAN 转发连接的是两条独立总线。
+Screen colors follow the link: BLE blue, Wi-Fi purple, USB red, device A green, device B yellow. From firmware 1.24.1 the center key cycles **BLE → Wi-Fi → USB → device A → device B**. See [USB](docs/USB.md) and [ESP-NOW](docs/DUAL_CAN.md).
 
-### 已接入的协议
+LAN TLS 1.2, the pinned fingerprint, and the token are the trust check. Passwords are not written into page storage, exported configuration, or logs. Use the link on a network you trust. See [Wi-Fi](docs/WIFI.md).
 
-| 类别 | 型号 / 协议 | 说明 |
-| --- | --- | --- |
-| 大疆电机 | C620 / M3508、C610 / M2006、GM6020、GM3510 | 按型号解析反馈；GM3510 部分参数保留原始值 |
-| 达妙电机 | DM4310 等型号预设、自定义解码范围 | 独立 ID / Master ID 配置，支持反馈查询 |
-| 达妙 IMU | DM-IMU-L1 | 解析主动 CAN 上报的惯性与姿态数据 |
+### Keys
 
-完整型号、量程及协议来源见 [电机型号表](docs/MOTOR_CATALOG.md)、[电机协议](docs/MOTOR_PROTOCOLS.md) 和 [DM-IMU-L1](docs/DM_IMU_L1.md)。
+| Action | Result |
+| --- | --- |
+| Short-press the center key (BT2, GPIO2) on the overview | Open settings |
+| Short-press BT2 on link, data, baud, or sound | Cycle that row. Link order is above. Data toggles CAN / UART. Sound is off → low → mid → high. Baud is one of the eight rates |
+| Short-press BT2 on brightness or orientation | Enter or leave edit |
+| Short-press BT1 / BT3 (GPIO1 / GPIO7) | On the overview, open settings. In the list, move between rows. In orientation edit, BT1 turns clockwise and BT3 counter-clockwise through 0° / 90° / 180° / 270°. Brightness direction follows the screen rotation; see [local panel](docs/LOCAL_PANEL.md) |
+| Long-press BT2 for about 0.65 s | Leave edit, or return to the overview |
+
+Settings are written to NVS about 1.5 s after they stop changing.
+
+### Remote settings vs the screen
+
+Command `0x19` reads or writes the same NVS settings the screen uses: link mode, CAN / UART, and the eight UART baud rates. Field rules are in [protocol](docs/PROTOCOL.md#persistent-remote-settings-firmware-1242).
+
+From the desktop, before a data session, the USB management command can enter USB without the keys:
+
+```bash
+desktop/.venv/bin/python scripts/serial-settings.py --port /dev/ttyACM0 --mode usb --data uart --baud 115200
+```
+
+Omit `--mode`, `--data`, and `--baud` to query only. Close any program that already holds the port. See [USB](docs/USB.md).
+
+CAN arbitration bitrate (125 / 250 / 500 / 1000 kbit/s) is a separate control and applies only in CAN mode. The controller starts at 1 Mbit/s. The bitrate change is volatile and does not configure a motor. This firmware is classic CAN only. It does not implement CAN FD.
 
 <a id="download"></a>
 
-## 下载与运行
+## Download and run
 
-### 使用发行包
+### Published suite
 
-**[下载最新完整套件 →](https://github.com/QianmoNai/Wireless-CAN-Analyzer/releases/tag/suite-2026.11.08-r1)** · [Gitee 国内下载](https://gitee.com/qianmonai/Wireless-CAN-Analyzer/releases/suite-2026.11.08-r1)
+**[Latest full suite →](https://github.com/QianmoNai/Wireless-CAN-Analyzer/releases/tag/suite-2026.11.08-r1)** · [Gitee download](https://gitee.com/qianmonai/Wireless-CAN-Analyzer/releases/suite-2026.11.08-r1)
 
-本次完整套件包含固件 **1.24.9**、Android **1.21.16** 和 Desktop **1.2.24**（Windows / Linux x64）。GitHub提供完整附件；Gitee托管固件、APK、源码及校验文件，仓库附件1 GB配额已满，桌面端通过发行页中的同版GitHub链接下载，保留历史发行。各组件独立编号，下载后按 Release 中的 SHA256SUMS 校验。
+That suite is firmware **1.24.9**, Android **1.21.16**, and Desktop **1.2.24** (Windows / Linux x64). The source tree is at the same version numbers. Notes: [suite-2026.11.08-r1](docs/releases/suite-2026.11.08-r1.md).
 
-Android 需 Android 8.0+；Windows 支持 Windows 10 / 11 x64；Linux 桌面包以 Ubuntu 24.04 构建。桌面包完整解压后运行 `CAN-Scope` / `CAN-Scope.exe`，无需另装 Python。固件适用于本项目 ESP32-S3 / 4 MB Flash，按包内 README.txt 烧录。
+GitHub has the full attachments. Gitee hosts the firmware, APK, source, and checksums. The Gitee attachment quota is full, so the desktop packages are reached from the same-version GitHub links on the release page. Older releases stay listed. Check `SHA256SUMS` before you install. Components are versioned separately.
 
-仓库公开。Android APK 使用开发签名，Windows 程序未代码签名；若签名不同需要卸载旧版，请先导出配置。构建与自动测试通过不代表已完成全部实机兼容性、距离或持续吞吐验证，详见发行说明。
+Android needs Android 8.0+. Windows is Windows 10 / 11 x64. The Linux desktop package is built on Ubuntu 24.04. After a full unpack, run `CAN-Scope` or `CAN-Scope.exe`. The packaged desktop app does not need a separate Python install. Firmware is for this project’s ESP32-S3 with 4 MB flash. Flash it with the `README.txt` in the package, and do not full-chip erase if you need saved Wi-Fi and settings.
 
-### 使用当前源码
+The repository is public. The APK uses a development signature. The Windows executable is not code-signed. If a replacement is signed differently, export the configuration before you uninstall the old app. A passing build and the automated tests do not by themselves prove range, sustained throughput, or every board combination.
 
-当前套件已纳入长历史曲线和详情批次优化、Android TLS按块读取、实际查询频率及App丢弃计数刷新修复，以及固件双机会话密钥缓存和明确仲裁失败的有限重试。默认PHY双机送达、高负载无线丢弃和偶发Wi-Fi超时仍有未解决问题，详见[CAN高负载说明](docs/CAN_HIGH_LOAD.md)。
+This suite includes the long-history and detail-batch work, Android TLS reads in blocks, the actual query-rate display, the app drop-count refresh, the dual-link session-key cache, and a limited retry only for an explicit arbitration failure. Firmware 1.24.9 also counts delivery failures after a USB or LAN accept and shortens the USB CRC work. That does not raise the lossless-rate claim. Android 1.21.16 shows the settings-page version from the installed package instead of a fixed string.
 
-| 组件 | 源码版本 | 入口 |
-| --- | --- | --- |
-| ESP32-S3 固件 | **1.24.9（未发布）** | [构建与烧录](#build) |
-| Android App | **1.21.16（未发布）** | [Android 构建](#build-android) |
-| CAN Scope Desktop | **1.2.24** | [桌面使用说明](desktop/README.md) |
+The release firmware leaves the experimental dual-link 6 Mbps PHY off. A bidirectional 200 frame/s pass on the bench came from a separate 6 Mbps image. On the default PHY, destination CAN delivery still timed out in that check. Default-PHY dual delivery, wireless drops under high load, and occasional Wi-Fi timeouts remain open. See [CAN high load](docs/CAN_HIGH_LOAD.md) and [performance notes](docs/PERFORMANCE.md). The previous suite (firmware 1.24.8, Android 1.21.15, Desktop 1.2.24) is [suite-2026.11.06-r2](docs/releases/suite-2026.11.06-r2.md).
 
-当前固件源码1.24.9另补齐USB/LAN接受事件后的失败计数，并减少USB CRC计算工作；尚未发布，也未提高无损速率资格。Android源码1.21.16改为按实际安装包显示设置页版本，避免旧的固定版本文字。固件1.24.8、Android1.21.15及Desktop1.2.24已纳入完整发行套件。正式固件关闭实验双机6Mbps；双向各200帧/秒的实物通过结果来自单独6Mbps实验镜像，默认PHY本次仍有目的CAN送达超时。发行内容、安装说明及已知限制见[发行说明](docs/releases/suite-2026.11.06-r2.md)，详细条件与未通过候选见[性能与验证记录](docs/PERFORMANCE.md)。双路模拟器源码见[STM32H723台架](fixtures/stm32-h723/README.md)。
+### Run the current source
 
 ```bash
 git clone git@github.com:QianmoNai/Wireless-CAN-Analyzer.git
 cd Wireless-CAN-Analyzer
 ```
 
-桌面源码运行需要 **Python 3.12（64 位，推荐）**：
+The desktop app from source needs **Python 3.12** (64-bit is the recommended build).
 
-- **Linux**：在仓库根目录执行 `bash desktop/start.sh`。
-- **Windows**：安装 Python 并加入 PATH，双击 `desktop/start.bat`。
+- **Linux:** from the repository root, `bash desktop/start.sh`
+- **Windows:** install Python, add it to `PATH`, then run `desktop/start.bat`
 
-启动脚本首次创建独立虚拟环境并安装依赖。Linux 的图形运行库、蓝牙及串口权限配置见 [桌面版文档](desktop/README.md#从源码运行)。桌面 CI 的安装包保存在对应运行的 **Release 草稿**，不是新的正式完整套件。
+The script creates `desktop/.venv` and installs dependencies on first launch. Linux graphics libraries, BlueZ, and serial-port permissions are in [desktop → run from source](desktop/README.md#从源码运行).
 
-<a id="quickstart"></a>
+On a push to `main`, the desktop workflow builds on Ubuntu 24.04 and Windows and uploads the packages to that run’s release draft (`desktop-build-<run id>`). Pull requests only build and test. A draft is not a published suite. See [desktop packaging](desktop/README.md#打包) and [release requirements](docs/RELEASING.md).
 
-## 快速上手
+<a id="quick-start"></a>
 
-1. **准备设备**：使用 ESP32-S3、SN65HVD230 与配套固件；连接 CANH / CANL、共地，并按总线两端配置终端电阻。
-2. **启动客户端**：安装 Android App，或在 Windows / Linux 运行桌面端。使用新功能时同步更新对应客户端与固件。
-3. **建立连接**：在设备屏幕选择通信模式，在客户端选择对应入口；首次使用可从蓝牙或桌面 USB 开始，具体步骤见下表。
-4. **选择数据**：CAN 模式下设置与总线一致的波特率，添加电机或 IMU 及其反馈 ID；UART 模式下按 3.3 V TTL 交叉接 TX / RX，选择相同串口速率。
-5. **查看与记录**：打开设备详情查看曲线，或查看原始 CAN / UART 数据；达妙电机按需开启反馈查询，IMU 使用主动上报。
+## Quick start
+
+1. **Hardware.** ESP32-S3, an SN65HVD230 (or another 3.3 V CAN transceiver), and firmware from this tree. Wire CANH / CANL, share ground, and fit termination at the bus ends.
+2. **Client.** Install the Android app, or run the desktop app on Windows or Linux. New behavior needs a matching client and firmware.
+3. **Link.** Select the link on the device screen, then pick the same entry in the client. BLE or desktop USB is the simplest first connection.
+4. **Data.** In CAN mode, set the arbitration bitrate to match the bus and add motors or the IMU. In UART mode, cross TX/RX at 3.3 V TTL, share ground, and choose the same baud.
+5. **Look.** Open device detail for curves, or the raw CAN / UART view. Damiao polling stays off until you enable it. The IMU streams on its own.
 
 ```text
-电机 / IMU ── CAN 收发器 ─┐                ┌── BLE ───── Android / Desktop
-                         ├── ESP32-S3 ────┼── Wi-Fi ─── Android / Desktop
-外部 MCU ── 3.3 V UART ───┘       │        └── USB ───── Desktop
-                            屏幕 + 按键
+Motor / IMU ── CAN transceiver ─┐                ┌── BLE ───── Android / Desktop
+                                ├── ESP32-S3 ────┼── Wi-Fi ─── Android / Desktop
+External MCU ── 3.3 V UART ─────┘       │        └── USB ───── Desktop
+                                 screen + keys
 ```
 
-| 我想… | 下一步 |
+| Goal | Next step |
 | --- | --- |
-| 通过蓝牙连接 | 设备选蓝牙模式，客户端扫描并连接；一台设备同时只连接一个上位机 |
-| 通过局域网连接 | 先通过认证蓝牙配置 2.4 GHz Wi-Fi 并保存信任信息，再切换设备和客户端模式；见 [Wi-Fi 指南](docs/WIFI.md) |
-| 用 USB 连接电脑 | 设备选 USB 直连，插入连接 GPIO19 / 20 的原生 USB 口，桌面端扫描串口；见 [USB 指南](docs/USB.md) |
-| 收发单片机串口数据 | 设备选 UART，与外部单片机交叉接线并共地；见 [UART 指南](docs/UART.md) |
-| 不用上位机做双机转发 | 两端在屏幕选择 A / B 并核对配对码；见 [双机转发](docs/DUAL_CAN.md) |
+| Bluetooth | Device in BLE mode (blue). Scan and connect. Disconnect the other host first |
+| LAN | Connect over BLE, save a 2.4 GHz network under device settings → Wi-Fi, then switch the device and the client to Wi-Fi. [Wi-Fi](docs/WIFI.md) |
+| USB to a PC | Device in USB mode (red), or the USB management command. Plug the native USB port (GPIO19 / 20). Scan serial ports on the desktop. [USB](docs/USB.md) |
+| External UART | Select UART and the baud, cross TX/RX, common ground. [UART](docs/UART.md) |
+| Bridge with no host | On each screen, choose A or B and confirm the six-digit pairing code. [Pairing](docs/DUAL_CAN.md) |
 
 <a id="hardware"></a>
 
-## 硬件接线
+## Hardware
 
-目标硬件：**ESP32-S3 Mini + SN65HVD230 + 1.47 英寸 ST7789（172 × 320）**，配三个按键和 3 V 有源蜂鸣器。CAN 默认 **1 Mbit/s**。
+Target: **ESP32-S3 Mini + SN65HVD230 + 1.47 inch ST7789 (172 × 320)**, three keys, and a 3 V active buzzer. Default CAN bitrate **1 Mbit/s**. Flash size used by the build is **4 MB**. PSRAM is not required. The pinout matches [local panel](docs/LOCAL_PANEL.md) and [`can_demo.c`](firmware/main/can_demo.c) / the panel GPIO table. Schematic and PCB sources are not in this repository.
 
-| 功能 | ESP32-S3 GPIO | 连接 |
+| Function | ESP32-S3 GPIO | Connects to |
 | --- | --- | --- |
-| CAN TX / RX | **4 / 5** | SN65HVD230 CTX / CRX；模块使用 3.3 V |
-| 外部 UART TX / RX | **43 / 44** | 接外部单片机 RX / TX，3.3 V TTL，共地 |
-| 原生 USB D− / D+ | **19 / 20** | 原生 USB 接口；与 GPIO43 / 44 的 UART 独立 |
-| BT1 / BT2 / BT3 | **1 / 2 / 7** | 按键另一端接 GND，内部上拉 |
-| 通信绿灯 | **3** | 经 1 kΩ 接 LED 阳极，阴极接 GND；GPIO3 经 10 kΩ 下拉 |
-| 背光 PWM | **6** | 背光 MOSFET 栅极 |
-| LCD RESET / D-C / CS | **8 / 9 / 10** | 屏幕复位、命令、片选 |
-| LCD MOSI / SCLK | **11 / 12** | SPI 数据与时钟 |
-| 有源蜂鸣器 | **13** | 蜂鸣器 MOSFET 栅极 |
+| CAN TX / RX | **4 / 5** | SN65HVD230 CTX / CRX. The module uses 3.3 V |
+| External UART TX / RX | **43 / 44** | External MCU RX / TX, 3.3 V TTL, common ground |
+| Native USB D− / D+ | **19 / 20** | Native USB. Independent of GPIO43 / 44 |
+| BT1 / BT2 / BT3 | **1 / 2 / 7** | Other side to GND, internal pull-up |
+| Link LED (green) | **3** | 1 kΩ to the LED anode, cathode to GND. GPIO3 also has a 10 kΩ pulldown |
+| Backlight PWM | **6** | Backlight MOSFET gate |
+| LCD RESET / D-C / CS | **8 / 9 / 10** | Panel reset, command, chip select |
+| LCD MOSI / SCLK | **11 / 12** | SPI data and clock |
+| Active buzzer | **13** | Buzzer MOSFET gate |
 
-CAN 端口按 **CANH / CANL 信号名**接线：当前设计中 CN6 的 1 / 2 脚是 CANH / CANL，CN5 的顺序相反。供电、屏幕适配及完整接线见 [硬件文档](hardware/README.md) 和 [本机面板](docs/LOCAL_PANEL.md)。原理图与 PCB 原始工程尚未纳入仓库。
+Both CAN sockets are on the same bus, with opposite pin order: CN6 pins 1 / 2 are CANH / CANL, and CN5 is CANL / CANH. Wire by signal name. The default panel offset and color order match a common 172×320 ST7789; confirm them on the glass you have. Power, panel options, and the full key map are in [hardware notes](hardware/README.md) and [local panel](docs/LOCAL_PANEL.md).
+
+A classic ESP32 build is `CAN_IDF_TARGET=esp32 bash firmware/idf.sh build`. It uses GPIO21 / 22 and does not enable the local screen. The board this repository is written and checked against is the ESP32-S3.
 
 <a id="build"></a>
 
-## 从源码构建
+## Build from source
 
-以下命令均在仓库根目录执行。桌面源码运行见 [下载与运行](#download)，独立打包见 [桌面打包说明](desktop/README.md#打包)。
+Run these from the repository root. Desktop launch is under [Download and run](#download). Packaging is in [desktop packaging](desktop/README.md#打包).
 
 <details>
-<summary><strong>ESP32-S3 固件 · ESP-IDF v6.0.2</strong></summary>
+<summary><strong>ESP32-S3 firmware · ESP-IDF v6.0.2</strong></summary>
 
-先安装并激活 ESP-IDF，然后执行；将环境与串口路径换成实际值：
+Install and export ESP-IDF, then replace the serial path:
 
 ```bash
 source /path/to/esp-idf/export.sh
@@ -212,80 +256,112 @@ bash firmware/idf.sh -p /dev/ttyACM0 -b 115200 flash
 bash firmware/idf.sh -p /dev/ttyACM0 monitor
 ```
 
-- 目标为 ESP32-S3、4 MB Flash，不需要 PSRAM。屏幕偏移、色序等通过 `bash firmware/idf.sh menuconfig` 调整。
-- 默认构建缓存为 `${XDG_CACHE_HOME:-$HOME/.cache}/can-scope-firmware/<项目路径哈希>/esp32s3`；路径含非 ASCII 字符时回退到 `/tmp/can-scope-$UID`。可用 `CAN_IDF_BUILD_DIR` 指定纯英文路径，同一构建目录禁止并发运行。
-- 首次迁移保留旧 `firmware/build/esp32s3.sdkconfig`。升级默认不全片擦除，保留 NVS；从旧分区布局升级时需烧录对应分区表，见 [Wi-Fi 构建与升级](docs/WIFI.md#构建与升级)。
-- 默认关闭应用、NimBLE、Bootloader 日志及应用控制台，芯片 ROM 启动信息仍可能输出。旧 sdkconfig 不会自动应用新默认值，需要在 `menuconfig` 检查日志与控制台设置，或使用新构建目录。
-- VS Code 直接打开 `firmware` 时不会经过 `idf.sh`。项目真实路径含中文时，把 `idf.buildPath` 和 clangd 的 `--compile-commands-dir` 指向同一个纯英文绝对路径；符号链接解析后的路径也需满足此条件。
-- 旧 ESP32 兼容路径：`CAN_IDF_TARGET=esp32 bash firmware/idf.sh build`，使用 GPIO21 / 22，默认不启用本机屏幕；主要开发与验证目标为 ESP32-S3。
+- Target is ESP32-S3, 4 MB flash, no PSRAM. Screen offset and color order are in `bash firmware/idf.sh menuconfig`.
+- The default build directory is `${XDG_CACHE_HOME:-$HOME/.cache}/can-scope-firmware/<path-hash>/esp32s3`. If that cache path is not ASCII, the script falls back to `/tmp/can-scope-$UID`. Set `CAN_IDF_BUILD_DIR` to an ASCII path if you need a fixed directory. Do not run two builds in the same directory.
+- The first move off an in-tree build keeps `firmware/build/esp32s3.sdkconfig`. A normal upgrade does not full-chip erase, so NVS stays. Moving off an old partition layout needs that partition table. See [Wi-Fi build notes](docs/WIFI.md#构建与升级).
+- Application, NimBLE, bootloader, and app-console logs are off by default. The chip ROM may still print boot text. An old `sdkconfig` does not pick up new defaults. Check them in `menuconfig`, or use a new build directory.
+- Opening `firmware/` in an IDE does not run `idf.sh`. If the project path is not ASCII, point the build directory and `compile_commands` at the same ASCII path. A path that is non-ASCII after symlink resolution counts too.
+- Flash an image built for the chip you have. An ESP32-S3 image and a classic ESP32 image use different pins and a different build.
 
 </details>
 
-<a id="build-android"></a>
-
 <details>
-<summary><strong>Android App · JDK 17 + Android SDK 35</strong></summary>
+<summary><strong>Android app · JDK 17 + Android SDK 35</strong></summary>
 
-需要 JDK 17、Android SDK Platform 35、Build Tools 35.0.0 和 Python 3；构建脚本不依赖 Gradle。
+JDK 17, Android SDK Platform 35, Build Tools 35.0.0, and Python 3. The build script does not use Gradle.
 
 ```bash
 export ANDROID_HOME="$HOME/Android/Sdk"
 bash android/build.sh
 ```
 
-产物为 `android/dist/CAN-Scope-debug.apk`。脚本在本机生成开发签名，密钥不随源码分发。默认缓存为 `${XDG_CACHE_HOME:-$HOME/.cache}/can-scope-android/<项目路径哈希>`，可用 `CAN_ANDROID_BUILD_DIR` 指定；每次构建清理旧 class / dex，APK 签名验证通过后才替换产物。
+Output: `android/dist/CAN-Scope-debug.apk`. The script keeps a development keystore under the user directory. That keystore is not in git. The default cache is `${XDG_CACHE_HOME:-$HOME/.cache}/can-scope-android/<path-hash>`. Set `CAN_ANDROID_BUILD_DIR` to override it. Each build clears old class / dex output and replaces the APK only after signature verification.
 
 </details>
 
-<a id="docs"></a>
+<a id="layout"></a>
 
-## 文档导航
+## Repository layout
 
-| 主题 | 文档 |
+```text
+firmware/            ESP-IDF firmware (default ESP32-S3; classic ESP32 still builds)
+  main/              Firmware sources
+  tests/wifi_txtest/ Separate Wi-Fi transmit experiment
+android/             Android app. WebView assets in app/src/main/assets/ are shared with the desktop
+desktop/             Windows / Linux client (Python + Qt)
+  can_scope/         Desktop Python package, including the one-shot CAN send panel
+tests/               Host C tests, Android Java tests, shared WebView tests
+scripts/             Host-test entry, hardware benches, provisioning helpers
+fixtures/stm32-h723/ STM32H723 classic-CAN motor / IMU simulator
+hardware/            Wiring notes
+docs/                Topic guides. Index: docs/README.md
+```
+
+`build/`, `dist/`, and `sdkconfig` are gitignored.
+
+<a id="documentation"></a>
+
+## Documentation
+
+| | |
 | --- | --- |
-| 桌面安装、连接与打包 | [Desktop](desktop/README.md) |
-| 蓝牙配网与局域网通信 | [Wi-Fi](docs/WIFI.md) · [Linux 终端配网](docs/WIFI_PROVISION.md) |
-| USB 与远程设置 | [USB](docs/USB.md) |
-| 外部单片机串口接线与数据收发 | [UART](docs/UART.md) |
-| 无上位机双机转发 | [ESP-NOW A / B](docs/DUAL_CAN.md) |
-| 硬件、屏幕与指示灯 | [接线](hardware/README.md) · [本机面板](docs/LOCAL_PANEL.md) · [状态灯](docs/STATUS_LED.md) |
-| 数据包、订阅与设置字段 | [通信协议](docs/PROTOCOL.md) |
-| 电机与 IMU | [电机协议](docs/MOTOR_PROTOCOLS.md) · [型号目录](docs/MOTOR_CATALOG.md) · [DM-IMU-L1](docs/DM_IMU_L1.md) |
-| 测试、性能与实测边界 | [测试指南](tests/README.md) · [性能说明](docs/PERFORMANCE.md) · [发布验证](docs/VALIDATION.md) |
-| 依赖与发行 | [依赖来源](docs/DEPENDENCIES.md) · [Release 交付要求](docs/RELEASING.md) |
+| This page | English overview, shown by GitHub by default |
+| [README.zh-CN.md](README.zh-CN.md) | Same overview in Chinese |
+| [docs/README.md](docs/README.md) | Index of every topic guide, in English and Chinese |
 
-## 使用范围
+| Topic | Guide |
+| --- | --- |
+| Desktop install, connect, package | [desktop/README.md](desktop/README.md) |
+| BLE provisioning and LAN | [docs/WIFI.md](docs/WIFI.md) · [terminal provisioner](docs/WIFI_PROVISION.md) |
+| USB and remote settings | [docs/USB.md](docs/USB.md) |
+| External UART, including VOFA+ plots | [docs/UART.md](docs/UART.md) |
+| ESP-NOW A/B bridge | [docs/DUAL_CAN.md](docs/DUAL_CAN.md) |
+| Wiring, on-board panel, link LED | [hardware](hardware/README.md) · [local panel](docs/LOCAL_PANEL.md) · [status LED](docs/STATUS_LED.md) |
+| Packets, subscriptions, settings fields | [docs/PROTOCOL.md](docs/PROTOCOL.md) |
+| Motors and IMU | [protocols](docs/MOTOR_PROTOCOLS.md) · [catalog](docs/MOTOR_CATALOG.md) · [DM-IMU-L1](docs/DM_IMU_L1.md) |
+| Tests, performance, release checks | [tests](tests/README.md) · [performance](docs/PERFORMANCE.md) · [validation](docs/VALIDATION.md) |
+| Dependencies and release checklist | [dependencies](docs/DEPENDENCIES.md) · [releasing](docs/RELEASING.md) |
 
-- **经典 CAN**：支持标准帧、扩展帧、数据帧与远程帧，不支持 CAN FD；接口正常参与 ACK，并非纯监听模式。
-- **监控与查询**：提供状态监测、反馈查询和桌面端单次发帧；App 不提供电机运动控制界面。本机按键不会触发电机运动控制。
-- **吞吐与记录**：查询频率和 UART 波特率是配置值，不代表端到端吞吐；高负载可能丢帧 / 丢字节，界面与 CSV 仅保留有界记录。
-- **估算负载**：`LOAD EST.` 不包含位填充、错误帧或失败尝试，不能作为精确物理占用率。
-- **双机桥接**：转发数据帧 / 字节，不能延伸 CAN 逐位仲裁或 ACK 时序；无线吞吐和距离需在实际环境验证。
-- **验证范围**：主机模拟、界面预览、构建与打包检查分别验证对应的软件行为；真实 BLE / Wi-Fi / USB、屏幕及电机联调结果以相应文档和发布说明为准。
+<a id="limits"></a>
 
-## 开发与反馈
+## Limits
 
-按 [测试指南](tests/README.md) 安装 C 编译器、OpenSSL 开发库、Python 依赖、Node.js、Playwright 浏览器和 JDK 17，再运行：
+- **Classic CAN.** Standard or extended, data or remote. No CAN FD. The controller participates in bus ACK. It is not a listen-only interface. The two sockets are one bus.
+- **Motion.** Motor screens monitor feedback and can start Damiao status polling. Desktop can also send one manual classic frame, and that payload can be a motor command. The app has no motor-motion screen. Board keys do not command motion. Older pulse fields are described in [protocol](docs/PROTOCOL.md) and [motor protocols](docs/MOTOR_PROTOCOLS.md).
+- **Records.** Poll rate and UART baud are configuration values, not a promise of end-to-end throughput. Under load the device can drop frames or bytes. The UI and CSV keep a bounded history.
+- **Load estimate.** `LOAD EST.` omits bit stuffing, error frames, and failed transmit attempts. It is not a measured bus duty cycle.
+- **Bridge.** ESP-NOW forwards frames or bytes. It does not extend CAN arbitration or ACK timing. Range and throughput depend on the site. The 6 Mbps PHY is an explicit build option and is off in the release firmware.
+- **What tests prove.** Host tests, UI previews, and package builds check software. They do not by themselves prove BLE, Wi-Fi, USB, the screen, or a live motor bus. Bench procedures are under [tests](tests/README.md) and [docs](docs/README.md).
+
+<a id="develop"></a>
+
+## Develop
+
+Host tests need a C compiler, OpenSSL headers, Python, Node.js, Playwright’s browser, and JDK 17. They use stubs, simulated data, or a local loopback server. They do not open real CAN or BLE hardware. Setup and the exact commands are in [tests/README.md](tests/README.md). After `desktop/start.sh` has created the virtualenv, the usual entry points are:
 
 ```bash
 PATH="$PWD/desktop/.venv/bin:$PATH" bash scripts/test-host.sh
 desktop/.venv/bin/python -m unittest discover -s desktop/tests -v
 ```
 
-以上假设已用桌面启动脚本建立 `desktop/.venv`；仅运行主机测试也可按测试指南使用独立虚拟环境。测试使用驱动桩、模拟数据或本机回环服务器，不连接真实 CAN / BLE 硬件。
+Issues and pull requests are welcome. Include firmware and client versions, OS, link mode, device, CAN or UART rate, and steps. Remove passwords and credentials from logs.
 
-欢迎通过 [Issues](https://github.com/QianmoNai/Wireless-CAN-Analyzer/issues) 提交问题或建议，或通过 [Pull requests](https://github.com/QianmoNai/Wireless-CAN-Analyzer/pulls) 改进代码与文档。反馈时请附上固件 / 客户端版本、操作系统、连接方式、设备型号、CAN / UART 速率及复现步骤，并移除日志中的密码和连接凭据。
+- [Issues](https://github.com/QianmoNai/Wireless-CAN-Analyzer/issues)
+- [Pull requests](https://github.com/QianmoNai/Wireless-CAN-Analyzer/pulls)
 
-## 许可证
+## License
 
-[GNU GPL v3.0](LICENSE) · `GPL-3.0-only` · Copyright © 2026 QianmoNai。
+[GNU GPL v3.0](LICENSE) · `GPL-3.0-only` · Copyright © 2026 QianmoNai.
 
-嵌入的中文点阵字形子集采用 [SIL OFL 1.1](firmware/fonts/OFL-SourceHanSans.txt)，来源与生成方法见 [字库说明](firmware/fonts/README.md)。外部依赖与协议资料遵守各自许可。本项目不隶属于大疆、达妙或乐鑫，品牌与型号仅用于说明兼容设备。
+The embedded Chinese bitmap glyphs are a subset under [SIL OFL 1.1](firmware/fonts/OFL-SourceHanSans.txt). Source and how they were generated: [font notes](firmware/fonts/README.md). Other dependencies and protocol references keep their own licenses. This project is not affiliated with DJI, Damiao, or Espressif. Those names are used only to identify devices the decoders understand.
 
 ---
 
 <p align="center">
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="docs/README.md">Doc index</a> ·
   <a href="https://github.com/QianmoNai/Wireless-CAN-Analyzer">GitHub</a> ·
   <a href="https://gitee.com/qianmonai/Wireless-CAN-Analyzer">Gitee</a> ·
-  <a href="https://github.com/QianmoNai/Wireless-CAN-Analyzer/releases">Releases</a>
+  <a href="https://github.com/QianmoNai/Wireless-CAN-Analyzer/releases">Releases</a> ·
+  <a href="https://github.com/QianmoNai/Wireless-CAN-Analyzer-v2">v2 repository</a>
 </p>
